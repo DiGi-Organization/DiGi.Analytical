@@ -26,7 +26,7 @@
 	       calls DiGi.Geometry.Planar.Query.Union, whose overload set names NetTopologySuite.Geometries.Polygon, so
 	       the compiler needs the assembly to resolve the call (CS0012) even though no such type crosses this API. -->
 	  <PackageReference Include="NetTopologySuite" Version="2.6.0" />
-	  <PackageReference Include="System.Text.Json" Version="10.0.9" />
+	  <PackageReference Include="System.Text.Json" Version="10.0.16" />
 	</ItemGroup>
 
   <ItemGroup>
