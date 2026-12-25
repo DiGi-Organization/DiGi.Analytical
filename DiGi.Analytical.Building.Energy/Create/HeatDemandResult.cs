@@ -14,6 +14,7 @@ using DiGi.Geometry.Spatial.Classes;
 using DiGi.Geometry.Spatial.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Globalization;
 
 namespace DiGi.Analytical.Building.Energy
@@ -33,8 +34,10 @@ namespace DiGi.Analytical.Building.Energy
         /// <param name="typologyData">The TABULA typology data of the TypicalAsBuilt set of the year built. This value can be null.</param>
         /// <param name="heatDemandOptions">The options; null uses the defaults of <see cref="Constants.Default"/>.</param>
         /// <param name="tolerance">The distance tolerance of the external shell and the footprint.</param>
+        /// <param name="cancellationToken">Cancels the calculation: checked at every space, opening, wall, roof and floor (DiGi-Organization/DiGi.GIS.Analytical#21).</param>
         /// <returns>The <see cref="Classes.HeatDemandResult"/> of method <see cref="Enums.HeatDemandMethod.Monthly"/>, version <see cref="Constants.Default.HeatDemandMethodVersion"/>, or null when the model or the climate is null, the climate has not 12 external temperatures, no space with a floor carries an internal condition with a heating set-point, or the model has no heat-loss element.</returns>
-        public static Classes.HeatDemandResult? HeatDemandResult(this BuildingModel? buildingModel, MonthlyClimate? monthlyClimate, TypologyData? typologyData, HeatDemandOptions? heatDemandOptions = null, double tolerance = Core.Constants.Tolerance.Distance)
+        /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was cancelled.</exception>
+        public static Classes.HeatDemandResult? HeatDemandResult(this BuildingModel? buildingModel, MonthlyClimate? monthlyClimate, TypologyData? typologyData, HeatDemandOptions? heatDemandOptions = null, double tolerance = Core.Constants.Tolerance.Distance, CancellationToken cancellationToken = default)
         {
             if (buildingModel is null || monthlyClimate is null)
             {
@@ -90,6 +93,8 @@ namespace DiGi.Analytical.Building.Energy
             double infiltration_Weighted = 0.0;
             foreach (ISpace space in spaces)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 double floorArea = buildingModel.FloorArea(space);
                 if (double.IsNaN(floorArea) || floorArea <= 0)
                 {
@@ -242,6 +247,8 @@ namespace DiGi.Analytical.Building.Energy
 
                 foreach (IOpening opening in openings)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     IOpeningConstruction? openingConstruction = buildingModel.GetOpeningConstruction<IOpeningConstruction>(opening);
                     double area = opening.Area(openingConstruction);
                     if (double.IsNaN(area) || area <= 0)
@@ -313,6 +320,8 @@ namespace DiGi.Analytical.Building.Energy
             double area_WallThickness = 0.0;
             foreach (IWall wall in walls)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (!constructionRoles.TryGetValue(wall.Guid, out ConstructionRole constructionRole) || constructionRole != ConstructionRole.ExternalWall)
                 {
                     continue;
@@ -342,6 +351,8 @@ namespace DiGi.Analytical.Building.Energy
             List<IRoof> roofs = buildingModel.GetComponents<IRoof>() ?? [];
             foreach (IRoof roof in roofs)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (!constructionRoles.TryGetValue(roof.Guid, out ConstructionRole constructionRole) || (constructionRole != ConstructionRole.Roof && constructionRole != ConstructionRole.FlatRoof))
                 {
                     continue;
@@ -361,6 +372,8 @@ namespace DiGi.Analytical.Building.Energy
             List<IFloor> floors = buildingModel.GetComponents<IFloor>() ?? [];
             foreach (IFloor floor in floors)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 constructionRoles.TryGetValue(floor.Guid, out ConstructionRole constructionRole);
 
                 bool external = (buildingModel.GetSpaces(floor)?.Count ?? 0) == 1;
